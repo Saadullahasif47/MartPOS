@@ -1,0 +1,74 @@
+%% MartPOS — Checkout (Complete Sale) Sequence Diagram
+%% Reflects the real sequencing of the checkout use case: cash-session gating,
+%% a single database transaction covering pricing recomputation, stock
+%% adjustment, sale persistence, session totals, automatic audit logging,
+%% and post-commit receipt printing / drawer kick.
+
+sequenceDiagram
+    autonumber
+    actor Cashier
+    participant BillingUI as Billing / Payment View
+    participant BillingSvc as Billing Service (Application Layer)
+    participant SessionRepo as Cash Session Repository
+    participant ProductRepo as Product Repository
+    participant Calculator as Bill Calculator
+    participant SeqRepo as Number Sequence Repository
+    participant SaleRepo as Sale Repository
+    participant UoW as Unit of Work / DB Transaction
+    participant Interceptor as Audit Save Interceptor
+    participant Printer as Printer Service
+    participant Drawer as Cash Drawer
+
+    Cashier->>BillingUI: Confirm checkout (cart + payment split)
+    BillingUI->>BillingSvc: Request sale completion
+
+    BillingSvc->>SessionRepo: Get active cash session
+    alt No active session
+        SessionRepo-->>BillingSvc: none found
+        BillingSvc-->>BillingUI: Reject — no open cash session
+        BillingUI-->>Cashier: Prompt to open a session first
+    else Active session found
+        SessionRepo-->>BillingSvc: active session
+
+        BillingSvc->>BillingSvc: Validate each payment amount > 0
+
+        BillingSvc->>UoW: Begin transaction
+
+        loop For each cart line
+            BillingSvc->>ProductRepo: Load product by id
+            ProductRepo-->>BillingSvc: current product (price, stock, min price)
+        end
+
+        BillingSvc->>Calculator: Recompute subtotal, discount, tax-free total,<br/>change, authoritatively from current prices
+        Calculator-->>BillingSvc: Verified totals per line and for the bill
+
+        alt Amount paid is less than total due
+            BillingSvc->>UoW: Rollback transaction
+            BillingSvc-->>BillingUI: Reject — insufficient payment
+        else Payment covers total
+            BillingSvc->>SeqRepo: Allocate next sequential bill number
+            SeqRepo-->>BillingSvc: sequence value
+
+            BillingSvc->>BillingSvc: Build Sale + Sale Items (price/cost snapshotted)<br/>and Sale Payments (single or split)
+
+            loop For each cart line
+                BillingSvc->>ProductRepo: Decrement stock by quantity sold
+            end
+
+            BillingSvc->>SessionRepo: Update running cash/card sales totals
+
+            BillingSvc->>SaleRepo: Add new Sale aggregate
+            BillingSvc->>UoW: Save changes
+            UoW->>Interceptor: On save, auto-write Audit Log entries
+            BillingSvc->>UoW: Commit transaction
+            UoW-->>BillingSvc: Transaction committed
+
+            BillingSvc-->>BillingUI: Completed sale (with bill number, totals)
+
+            BillingUI->>Printer: Print receipt for completed sale
+            Printer-->>BillingUI: Receipt printed
+            BillingUI->>Drawer: Kick cash drawer
+            Drawer-->>Cashier: Drawer opens
+            BillingUI-->>Cashier: Show confirmation / change due
+        end
+    end

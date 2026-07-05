@@ -1,0 +1,191 @@
+%% MartPOS — Database Entity-Relationship Diagram
+%% Reflects the actual domain entities and their relationships as modeled
+%% in the persistence layer (SQLite via EF Core). Field lists are
+%% representative of each entity's real attributes and types.
+
+erDiagram
+
+    CATEGORY {
+        int Id PK
+        string Name
+        datetime CreatedAt
+        bool IsActive
+    }
+
+    PRODUCT {
+        int Id PK
+        string Name
+        int CategoryId FK
+        decimal CostPrice
+        decimal SalePrice
+        decimal MinSalePrice
+        decimal CurrentStock
+        decimal MinStockLevel
+        bool SoldByWeight
+        datetime ExpiryDate
+        bool IsActive
+        datetime CreatedAt
+        datetime UpdatedAt
+    }
+
+    PRODUCT_BARCODE {
+        int Id PK
+        int ProductId FK
+        string Barcode
+        bool IsPrimary
+    }
+
+    PRODUCT_PRICE_HISTORY {
+        int Id PK
+        int ProductId FK
+        decimal OldSalePrice
+        decimal NewSalePrice
+        decimal OldCostPrice
+        decimal NewCostPrice
+        datetime ChangedAt
+        string Reason
+    }
+
+    CASH_SESSION {
+        int Id PK
+        datetime OpenedAt
+        datetime ClosedAt
+        decimal OpeningCash
+        decimal ClosingCash
+        decimal TotalCashSales
+        decimal TotalCardSales
+        decimal TotalRefunds
+        decimal TotalExpenses
+        decimal ExpectedCash
+        decimal ActualCash
+        decimal Difference
+        enum Status
+    }
+
+    SALE {
+        int Id PK
+        string BillNumber
+        int CashSessionId FK
+        datetime SaleDate
+        enum SaleType
+        int OriginalSaleId FK
+        decimal SubTotal
+        decimal DiscountAmount
+        decimal GrandTotal
+        decimal AmountPaid
+        decimal ChangeAmount
+        enum PaymentMethod
+        enum Status
+        string Notes
+        datetime CreatedAt
+    }
+
+    SALE_ITEM {
+        int Id PK
+        int SaleId FK
+        int ProductId FK
+        string ProductName
+        string Barcode
+        decimal UnitPrice
+        decimal CostPriceAtSale
+        decimal Qty
+        decimal DiscountAmount
+        decimal SubTotal
+        int OriginalSaleItemId FK
+    }
+
+    SALE_PAYMENT {
+        int Id PK
+        int SaleId FK
+        enum Method
+        decimal Amount
+    }
+
+    EXPENSE_CATEGORY {
+        int Id PK
+        string Name
+        bool IsDefault
+    }
+
+    EXPENSE {
+        int Id PK
+        int ExpenseCategoryId FK
+        int CashSessionId FK
+        decimal Amount
+        string Description
+        datetime ExpenseDate
+        datetime CreatedAt
+    }
+
+    SUPPLIER {
+        int Id PK
+        string Name
+        string Phone
+        string Address
+        bool IsActive
+        datetime CreatedAt
+    }
+
+    PURCHASE {
+        int Id PK
+        int SupplierId FK
+        string InvoiceNumber
+        datetime PurchaseDate
+        decimal TotalCost
+        string Notes
+        datetime CreatedAt
+    }
+
+    PURCHASE_ITEM {
+        int Id PK
+        int PurchaseId FK
+        int ProductId FK
+        decimal Qty
+        decimal UnitCost
+        decimal LineTotal
+        datetime ExpiryDate
+    }
+
+    AUDIT_LOG {
+        int Id PK
+        string TableName
+        string RecordId
+        enum Action
+        string OldValues
+        string NewValues
+        datetime Timestamp
+        string Username
+    }
+
+    SETTING {
+        int Id PK
+        string Key
+        string Value
+    }
+
+    NUMBER_SEQUENCE {
+        int Id PK
+        string Name
+        long CurrentValue
+        datetime UpdatedAt
+    }
+
+    CATEGORY ||--o{ PRODUCT : "classifies"
+    PRODUCT ||--o{ PRODUCT_BARCODE : "has"
+    PRODUCT ||--o{ PRODUCT_PRICE_HISTORY : "tracks changes in"
+    PRODUCT ||--o{ SALE_ITEM : "sold via"
+    PRODUCT ||--o{ PURCHASE_ITEM : "received via"
+
+    CASH_SESSION ||--o{ SALE : "records"
+    CASH_SESSION ||--o{ EXPENSE : "records"
+
+    SALE ||--o{ SALE_ITEM : "contains"
+    SALE ||--o{ SALE_PAYMENT : "settled by"
+    SALE }o--o| SALE : "return references original sale"
+
+    SALE_ITEM }o--o| SALE_ITEM : "return line references original line"
+
+    EXPENSE_CATEGORY ||--o{ EXPENSE : "categorizes"
+
+    SUPPLIER ||--o{ PURCHASE : "fulfills"
+    PURCHASE ||--o{ PURCHASE_ITEM : "contains"

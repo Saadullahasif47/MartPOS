@@ -1,0 +1,109 @@
+%% MartPOS — Layered Architecture (Clean Architecture)
+%% Shows the four solution layers, their major functional areas, and the
+%% enforced inward dependency direction (Presentation -> Infrastructure -> Application -> Domain).
+
+flowchart TB
+
+    subgraph PRESENTATION["Presentation Layer (WPF Desktop Client)"]
+        direction TB
+        UI_Shell["Main Shell & Navigation"]
+        UI_Billing["Billing / Checkout Views"]
+        UI_Products["Products & Categories Views"]
+        UI_Purchasing["Purchasing & Suppliers Views"]
+        UI_CashSession["Cash Session Views"]
+        UI_Expenses["Expenses Views"]
+        UI_Reports["Reports & Dashboard Views"]
+        UI_Settings["Settings & Security Views"]
+        UI_Diagnostics["Hardware Diagnostics View"]
+        UI_ViewModels["View Models (MVVM State & Commands)"]
+        UI_DialogService["Dialog / Snackbar Services"]
+        UI_CompositionRoot["DI Composition Root (App Startup)"]
+    end
+
+    subgraph INFRASTRUCTURE["Infrastructure Layer"]
+        direction TB
+        INF_Persistence["Persistence: DbContext, Repositories, Migrations"]
+        INF_Interceptors["Save Interceptors: Audit Logging, SQLite PRAGMA Tuning"]
+        INF_Hardware["Hardware: Thermal Printer, Cash Drawer, Barcode Input"]
+        INF_Reports["Report Documents (PDF Generation)"]
+        INF_CsvImport["CSV Catalog Import"]
+        INF_BarcodeCache["In-Memory Barcode Cache"]
+        INF_Backup["Backup / Restore / Factory Reset"]
+        INF_Update["Self-Update Service"]
+    end
+
+    subgraph APPLICATION["Application Layer"]
+        direction TB
+        APP_ServiceContracts["Service Contracts (Interfaces)"]
+        APP_RepoContracts["Repository & Unit-of-Work Contracts"]
+        APP_BillingService["Billing Service (Checkout, Void, Returns)"]
+        APP_ProductService["Product & Category Services"]
+        APP_PurchaseService["Purchasing & Supplier Services"]
+        APP_CashSessionService["Cash Session Service"]
+        APP_ExpenseService["Expense Services"]
+        APP_ReportService["Reporting Service"]
+        APP_SettingsService["Settings Service"]
+        APP_AuditService["Audit Log Service"]
+        APP_ScanAssembler["Barcode Scan Assembler"]
+        APP_DTOs["Data Transfer Objects"]
+    end
+
+    subgraph DOMAIN["Domain Layer (Framework-Independent Core)"]
+        direction TB
+        DOM_Entities["Core Entities: Product, Sale, CashSession, Expense, Supplier, Purchase, AuditLog, Setting..."]
+        DOM_Enums["Enumerations: SaleStatus, SaleType, PaymentMethod, CashSessionStatus, AuditAction"]
+        DOM_Exceptions["Domain Exceptions: InsufficientStock, BelowMinimumPrice, NoCashSessionOpen"]
+        DOM_MoneyMath["Centralized Money Rounding Rule"]
+    end
+
+    %% Dependency direction: Presentation -> Infrastructure -> Application -> Domain
+    UI_ViewModels --> UI_CompositionRoot
+    UI_CompositionRoot --> INF_Persistence
+    UI_CompositionRoot --> APP_ServiceContracts
+
+    UI_Billing --> APP_ServiceContracts
+    UI_Products --> APP_ServiceContracts
+    UI_Purchasing --> APP_ServiceContracts
+    UI_CashSession --> APP_ServiceContracts
+    UI_Expenses --> APP_ServiceContracts
+    UI_Reports --> APP_ServiceContracts
+    UI_Settings --> APP_ServiceContracts
+    UI_Diagnostics --> APP_ServiceContracts
+
+    APP_ServiceContracts --> APP_BillingService
+    APP_ServiceContracts --> APP_ProductService
+    APP_ServiceContracts --> APP_PurchaseService
+    APP_ServiceContracts --> APP_CashSessionService
+    APP_ServiceContracts --> APP_ExpenseService
+    APP_ServiceContracts --> APP_ReportService
+    APP_ServiceContracts --> APP_SettingsService
+    APP_ServiceContracts --> APP_AuditService
+
+    APP_BillingService --> APP_RepoContracts
+    APP_ProductService --> APP_RepoContracts
+    APP_PurchaseService --> APP_RepoContracts
+    APP_CashSessionService --> APP_RepoContracts
+    APP_ExpenseService --> APP_RepoContracts
+    APP_ReportService --> APP_RepoContracts
+
+    APP_RepoContracts -.implemented by.-> INF_Persistence
+    APP_ServiceContracts -.implemented by.-> INF_Hardware
+    APP_ServiceContracts -.implemented by.-> INF_Reports
+    APP_ServiceContracts -.implemented by.-> INF_CsvImport
+    APP_ServiceContracts -.implemented by.-> INF_BarcodeCache
+    APP_ServiceContracts -.implemented by.-> INF_Backup
+    APP_ServiceContracts -.implemented by.-> INF_Update
+
+    INF_Persistence --> INF_Interceptors
+    INF_Persistence --> DOM_Entities
+
+    APP_BillingService --> DOM_Entities
+    APP_BillingService --> DOM_Exceptions
+    APP_BillingService --> DOM_MoneyMath
+    APP_ProductService --> DOM_Entities
+    APP_PurchaseService --> DOM_Entities
+    APP_CashSessionService --> DOM_Entities
+    APP_ExpenseService --> DOM_Entities
+    APP_DTOs --> DOM_Enums
+
+    DOM_Entities --> DOM_Enums

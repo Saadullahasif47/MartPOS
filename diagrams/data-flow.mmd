@@ -1,0 +1,99 @@
+%% MartPOS — Runtime Data Flow
+%% Shows how data moves through the system end-to-end at runtime: inputs
+%% (hardware + operator), through the application/business layer, into
+%% persistence, and back out to the operator and to physical hardware
+%% outputs. Complements architecture.mmd (static structure) and
+%% checkout-sequence.mmd (one specific use case in detail).
+
+flowchart LR
+
+    subgraph INPUTS["Inputs"]
+        direction TB
+        In_Scanner["Barcode Scanner<br/>(keyboard-wedge input)"]
+        In_Keyboard["Manual Search / Keyboard Input"]
+        In_Operator["Operator Actions<br/>(checkout, void, return, close session)"]
+        In_CSV["CSV Catalog File"]
+        In_Supervisor["Supervisor PIN Entry"]
+    end
+
+    subgraph PRESENTATION["Presentation Layer"]
+        direction TB
+        P_ScanAssembler["Scan Assembler<br/>(timing-based de-duplication)"]
+        P_ViewModels["View Models<br/>(Billing, Products, Purchasing, Cash Session, Expenses, Reports, Settings)"]
+        P_Dialogs["Dialogs & Prompts<br/>(weight entry, payment split, PIN)"]
+    end
+
+    subgraph APPLICATION["Application Layer — Business Rules"]
+        direction TB
+        A_Billing["Billing Service<br/>(checkout, void, returns)"]
+        A_Inventory["Product / Category Services"]
+        A_Purchasing["Purchasing / Supplier Services"]
+        A_CashSession["Cash Session Service"]
+        A_Expense["Expense Service"]
+        A_Reporting["Reporting Service"]
+        A_Settings["Settings Service"]
+        A_Audit["Audit Log Service"]
+    end
+
+    subgraph PERSISTENCE["Infrastructure — Persistence & Cache"]
+        direction TB
+        D_DbContext["EF Core DbContext<br/>(transactional SaveChanges)"]
+        D_Interceptor["Audit Save Interceptor<br/>(auto-writes Audit Log rows)"]
+        D_Pragma["SQLite PRAGMA Interceptor<br/>(WAL, synchronous=EXTRA)"]
+        D_Cache["In-Memory Barcode Cache"]
+        D_SQLite[("SQLite Database File")]
+    end
+
+    subgraph OUTPUTS["Outputs"]
+        direction TB
+        Out_Receipt["Thermal Receipt"]
+        Out_Drawer["Cash Drawer (kick pulse)"]
+        Out_Label["Barcode Label"]
+        Out_PDF["PDF Reports (Sales, Z-Report, Dead Stock, etc.)"]
+        Out_UI["Dashboard / Grid / Confirmation UI"]
+        Out_Backup["Database Backup File"]
+    end
+
+    In_Scanner --> P_ScanAssembler --> P_ViewModels
+    In_Keyboard --> P_ViewModels
+    In_Operator --> P_ViewModels
+    In_Supervisor --> A_Settings
+    In_CSV --> A_Inventory
+
+    P_ViewModels --> P_Dialogs --> P_ViewModels
+
+    P_ViewModels --> A_Billing
+    P_ViewModels --> A_Inventory
+    P_ViewModels --> A_Purchasing
+    P_ViewModels --> A_CashSession
+    P_ViewModels --> A_Expense
+    P_ViewModels --> A_Reporting
+    P_ViewModels --> A_Settings
+
+    D_Cache -. fast barcode lookup .-> A_Billing
+    A_Inventory -. refresh on catalog change .-> D_Cache
+
+    A_Billing --> D_DbContext
+    A_Inventory --> D_DbContext
+    A_Purchasing --> D_DbContext
+    A_CashSession --> D_DbContext
+    A_Expense --> D_DbContext
+    A_Settings --> D_DbContext
+    A_Audit --> D_DbContext
+
+    D_DbContext --> D_Interceptor --> D_SQLite
+    D_DbContext --> D_Pragma --> D_SQLite
+
+    A_Billing --> Out_Receipt
+    A_Billing --> Out_Drawer
+    A_Inventory --> Out_Label
+    A_Reporting --> Out_PDF
+    A_CashSession --> Out_PDF
+    A_Settings --> Out_Backup
+
+    A_Billing --> Out_UI
+    A_Inventory --> Out_UI
+    A_Purchasing --> Out_UI
+    A_CashSession --> Out_UI
+    A_Expense --> Out_UI
+    A_Reporting --> Out_UI

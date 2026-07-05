@@ -1,0 +1,38 @@
+Copyright (c) 2026 MartPOS Contributors
+
+All rights reserved.
+
+This repository and its contents — including documentation, diagrams,
+architectural descriptions, and all other materials contained herein —
+are the property of the MartPOS project and its maintainers.
+
+Permission is granted to view, share, and reference the contents of this
+repository for informational, educational, and evaluative purposes,
+provided that appropriate credit is given to the MartPOS project.
+
+The following restrictions apply:
+
+1. No part of this repository may be used to create a competing product
+   or service without prior written permission from the maintainers.
+
+2. No part of this repository may be modified and redistributed as if
+   it were original work without clear attribution to the MartPOS project.
+
+3. This repository does not grant any license, right, or permission to
+   any underlying software, application, or product referenced or
+   described herein. Any such rights are governed separately by the
+   maintainers.
+
+4. Trademarks, names, and logos associated with MartPOS may not be used
+   to endorse or promote derived materials without prior written consent.
+
+THE CONTENTS OF THIS REPOSITORY ARE PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION
+WITH THIS REPOSITORY OR THE USE OF ITS CONTENTS.
+
+For licensing inquiries or requests for permission beyond the scope of
+this notice, please contact the maintainers listed in the repository
+README.

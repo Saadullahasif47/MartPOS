@@ -1,0 +1,65 @@
+%% MartPOS — Build, Packaging & Update Deployment Flow
+%% Reflects the real release pipeline (publish.ps1 + Velopack) and the
+%% self-contained, backend-agnostic auto-update mechanism used at runtime.
+
+flowchart TD
+
+    subgraph BUILD["Build & Package (publish.ps1, run by a maintainer)"]
+        direction TB
+        B1["Clean previous publish output"]
+        B2["dotnet publish — Release config,<br/>win-x64, self-contained"]
+        B3["Ensure Velopack CLI (vpk) installed / updated"]
+        B4["vpk pack — packId, version,<br/>publish dir, main executable"]
+        B5["Output: installer, full package,<br/>delta package, portable ZIP"]
+    end
+
+    subgraph RELEASE["Releases Output"]
+        direction TB
+        R1[("Releases/ directory")]
+    end
+
+    subgraph DISTRIBUTION["Update Source (configurable, no backend required)"]
+        direction TB
+        D1["Local / shared directory"]
+        D2["Network share (UNC path)"]
+        D3["Plain HTTP file server"]
+    end
+
+    subgraph INSTALL["Store PC — First Install"]
+        direction TB
+        I1["Store owner runs installer"]
+        I2["Velopack installs app +<br/>creates shortcuts"]
+        I3["MartPOS launches —<br/>Velopack startup hook runs first"]
+    end
+
+    subgraph RUNTIME["Store PC — Running Application"]
+        direction TB
+        RT1["App composition root builds<br/>host, DI container, logging"]
+        RT2["Database migrations applied,<br/>seed data ensured"]
+        RT3["Main window shown to cashier"]
+        RT4["Background task waits briefly,<br/>then checks configured update source"]
+        RT5{"Update available?"}
+        RT6["Notify via in-app Snackbar:<br/>'Update available'"]
+        RT7["No action — check again next launch"]
+        RT8["Operator opens Diagnostics page"]
+        RT9["Manual: check / download / apply update"]
+        RT10["Velopack applies update package<br/>and restarts application"]
+    end
+
+    B1 --> B2 --> B3 --> B4 --> B5 --> R1
+    R1 --> D1
+    R1 --> D2
+    R1 --> D3
+
+    D1 -.-> I1
+    D2 -.-> I1
+    D3 -.-> I1
+
+    I1 --> I2 --> I3 --> RT1 --> RT2 --> RT3
+    RT3 --> RT4 --> RT5
+    RT5 -- yes --> RT6 --> RT8
+    RT5 -- no --> RT7
+    RT8 --> RT9 --> RT10
+    RT10 -.reads latest package from.-> D1
+    RT10 -.reads latest package from.-> D2
+    RT10 -.reads latest package from.-> D3
